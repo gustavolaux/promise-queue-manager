@@ -1,6 +1,6 @@
 {
   "name": "promise-queue-manager",
-  "version": "3.0.6",
+  "version": "4.0.0",
   "description": "A queue manager for concurrent promise execution",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -36,18 +36,21 @@
     "@types/chai": "4.2.21",
     "@types/chai-spies": "1.0.3",
     "@types/mocha": "8.2.1",
-    "@types/node": "16.18.4",
+    "@types/node": "18.19.130",
     "@typescript-eslint/eslint-plugin": "8.53.1",
     "@typescript-eslint/parser": "8.53.1",
     "chai": "4.3.4",
     "chai-spies": "1.0.0",
-    "eslint": "^8.57.1",
-    "eslint-config-airbnb-base": "^15.0.0",
-    "eslint-plugin-import": "^2.32.0",
+    "eslint": "8.57.1",
+    "eslint-config-airbnb-base": "15.0.0",
+    "eslint-plugin-import": "2.32.0",
     "eslint-plugin-promise": "4.2.1",
     "eslint-plugin-standard": "4.0.1",
     "mocha": "10.8.2",
     "ts-node": "9.1.1",
-    "typescript": "^5.9.3"
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

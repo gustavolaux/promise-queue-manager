@@ -19,6 +19,17 @@ Sometimes you have to do any large processing using a promise list and you don't
 
 ## Upgrading
 
+### From 3.x.x to 4.x.x
+
+Runs on Node 18 or newer. Tested on 18, 20, 22, 24 and 26; Node 18 and 20 are end-of-life upstream.
+
+- `start()` now returns a promise that resolves with a `QueueSummary` (`processed`, `failed`, `cancelled` and, when the queue stopped early, `reason`). It never rejects, and calling it twice returns the same promise.
+- `err` on `item_error` is `unknown`, so narrow it before use.
+- Three ways to feed the queue, exactly one per queue: `items` plus `promise` (item mode), `promises` (function mode) or `source` (lazy mode, any sync or async iterable, pulled one at a time).
+- `cancel()` and the new `signal` config option are the same cancellation path: `cancel()` aborts the queue's own `AbortSignal`, exposed as `queue.signal`.
+- `iterate()` (or `for await ... of queue`) yields results in completion order and starts the queue for you. Breaking out of the loop cancels the queue.
+- A throw inside a listener is contained: it is never reported as an item failure.
+
 ### From 2.x.x to 3.x.x
 
 - Old constructor parameters `concurrence` and `shouldStopOnError` are now passed in `config` object.
@@ -36,7 +47,7 @@ You can access a repl demo [here](https://repl.it/@gustavolaux/promise-queue-man
 
 ### Setup
 
-You can use this lib in two ways: with a list of functions that return a promise or with a promise and a list of items to process. In both cases:
+You can use this lib in three ways: with a list of functions that return a promise, with a promise and a list of items to process, or with a lazy source of items. In all three cases:
 
 ```ts
 const saveOnDatabase = async (data) => {
@@ -74,6 +85,16 @@ config.promise = saveOnDatabase;
 config.items = items;
 ```
 
+Using a lazy source, pulled one item at a time so a large or infinite stream never sits in memory:
+```ts
+async function* rows() {
+    for await (const row of repository.cursor()) yield row;
+}
+
+config.promise = saveOnDatabase;
+config.source = rows();
+```
+
 Now you can initialize the queue:
 ```ts
 const queue = new PromiseQueue<YourInterface>(config);
@@ -83,7 +104,7 @@ const queue = new PromiseQueue<YourInterface>(config);
 
 Now you can setup your listeners. The `PromiseQueue` class have a static enum that helps you setting up your listeners: `ITEM_ERROR`, `ITEM_PROCESSING`, `ITEM_PROCESSED` and `QUEUE_PROCESSED`, it stays in `PromiseQueue.EVENTS`.
 ```ts
-queue.on(PromiseQueue.EVENTS.ITEM_ERROR, (response: PromiseQueueItemResponse<any>) => {
+queue.on(PromiseQueue.EVENTS.ITEM_ERROR, (response: ItemError<any>) => {
     console.error(response);
 
     // you can manually stop the queue calling `.cancel` method
@@ -91,11 +112,11 @@ queue.on(PromiseQueue.EVENTS.ITEM_ERROR, (response: PromiseQueueItemResponse<any
 });
 
 // useful only if `items` is used
-queue.on(PromiseQueue.EVENTS.ITEM_PROCESSING, (response: PromiseQueueItemResponse<any>) => {
+queue.on(PromiseQueue.EVENTS.ITEM_PROCESSING, (response: ItemProcessing<any>) => {
     console.log(response);
 });
 
-queue.on(PromiseQueue.EVENTS.ITEM_PROCESSED, (response: PromiseQueueItemResponse<any>) => {
+queue.on(PromiseQueue.EVENTS.ITEM_PROCESSED, (response: ItemProcessed<any>) => {
     console.log(response);
 
     // you can set some rule to cancel the queue anytime you want
@@ -110,7 +131,24 @@ queue.on(PromiseQueue.EVENTS.QUEUE_PROCESSED, () => {
 
 Now you can start the queue:
 ```ts
-queue.start();
+const summary = await queue.start();
+console.log(summary); // { processed: 2, failed: 0, cancelled: false }
+```
+
+Or consume the results as they land, which also starts the queue:
+```ts
+for await (const { event, value } of queue) {
+    console.log(event, value);
+}
+```
+
+To stop the queue from anywhere, including outside the library, cancel it or pass an `AbortSignal`:
+```ts
+queue.cancel();
+
+const controller = new AbortController();
+new PromiseQueue(config).signal; // the signal this queue watches
+new PromiseQueue({ ...config, signal: controller.signal }); // or bring your own
 ```
 
 ## License

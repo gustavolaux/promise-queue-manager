@@ -11,7 +11,17 @@
         "indent": [ "error", 4, { "SwitchCase": 1 }],
         "no-underscore-dangle": "off",
         "max-len": "off",
-        "import/extensions": ["error", "ignorePackages", { "ts": "never" }]
+        "import/extensions": ["error", "ignorePackages", { "ts": "never" }],
+        // Type positions carry names for readers and the compiler; the base rule reads them
+        // as unused function parameters.
+        "no-unused-vars": "off",
+        "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+        // Overloads are the point of a typed EventEmitter surface.
+        "no-dupe-class-members": "off",
+        "lines-between-class-members": "off",
+        // The pump loop awaits by design: each iteration waits for a slot or a wake-up.
+        "no-await-in-loop": "off",
+        "no-continue": "off"
     },
     "settings": {
         "import/parsers": {
