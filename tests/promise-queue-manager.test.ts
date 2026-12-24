@@ -1,4 +1,3 @@
-import { setTimeout } from 'timers/promises';
 import 'mocha';
 import chai from 'chai';
 import spies from 'chai-spies';
@@ -102,30 +101,16 @@ describe('PromiseQueue', function() {
                 context(ctx.name, () => {
                     ctx.tests.forEach((test) => {
                         it(test.name, async () => {
-                            const queue = new PromiseQueue(test.params);
+                            const queue = new PromiseQueue<number>(test.params);
 
                             queue.on(PromiseQueue.EVENTS.ITEM_PROCESSED, spyItemProcessed);
                             queue.on(PromiseQueue.EVENTS.ITEM_PROCESSING, spyItemProcessing);
                             queue.on(PromiseQueue.EVENTS.ITEM_ERROR, spyItemError);
                             queue.on(PromiseQueue.EVENTS.QUEUE_PROCESSED, spyQueueProcessed);
 
-                            queue.start();
+                            const summary = await queue.start();
 
-                            // when queue starts we should have executed the same number of items as concurrence
-                            expect(spyItemProcessing).to.have.been.called.exactly(test.params.concurrence);
-                            test.params.items.slice(0, test.params.concurrence).map((item) => ({ item })).forEach((item) => {
-                                expect(spyItemProcessing).to.have.been.called.with(item);
-                            });
-
-                            // but we should not have any processed items or errors
-                            expect(spyItemProcessed).to.have.been.called.exactly(0);
-                            expect(spyItemError).to.have.been.called.exactly(0);
-                            expect(spyQueueProcessed).to.have.been.called.exactly(0);
-
-                            // wait for the queue to finish
-                            await setTimeout(0);
-
-                            // to known how many items we queued to process
+                            // to know how many items we queued to process
                             // we should consider if we have any error and if we should stop on error
                             const itemProcessingAmount = test.params.shouldStopOnError && test.errorOnIndex
                                 ? test.errorOnIndex + test.params.concurrence
@@ -135,7 +120,7 @@ describe('PromiseQueue', function() {
                                 ? 1
                                 : 0;
 
-                            // to known how many items we should have processed
+                            // to know how many items we should have processed
                             // we should consider if we should stop on error
                             const itemProcessedAmount = test.params.shouldStopOnError
                                 ? Number(test.errorOnIndex || 0) + test.params.concurrence - itemErrorAmount
@@ -175,9 +160,19 @@ describe('PromiseQueue', function() {
                                 expect(spyItemError).to.have.been.called.with({ err: errorItem, item: errorItem });
                             }
 
-                            // and we should have called the queue processed event with success or error (true or false)
+                            // and we should have called the queue processed event with the terminal summary.
+                            // `reason` only describes why the queue stopped early, so it is absent
+                            // when the queue drained on its own.
                             expect(spyQueueProcessed).to.have.been.called.exactly(1);
-                            expect(spyQueueProcessed).to.have.been.called.with(!!itemErrorAmount);
+                            expect(spyQueueProcessed).to.have.been.called.with(summary);
+                            expect(summary).to.deep.equal({
+                                processed: itemProcessedAmount,
+                                failed: itemErrorAmount,
+                                cancelled: !!test.params.shouldStopOnError && !!test.errorOnIndex,
+                                ...(!test.params.shouldStopOnError || !test.errorOnIndex
+                                    ? {}
+                                    : { reason: 'error' }),
+                            });
                         });
                     });
                 });

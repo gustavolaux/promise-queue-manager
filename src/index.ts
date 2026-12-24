@@ -1,15 +1,29 @@
 import {
-    PublicEvents,
-    PrivateEvents,
+    EVENTS,
+    Config,
+    EventName,
+    ItemError,
+    ItemEvent,
+    ItemProcessed,
+    ItemProcessing,
     PromiseFunction,
-    PromiseQueueItemResponse,
+    QueueSource,
+    QueueSummary,
+    ThunkFunction,
 } from './types';
 import PromiseQueue from './promise-queue-manager';
 
 export {
     PromiseQueue,
-    PublicEvents,
-    PrivateEvents,
+    EVENTS,
+    Config,
+    EventName,
+    ItemError,
+    ItemEvent,
+    ItemProcessed,
+    ItemProcessing,
     PromiseFunction,
-    PromiseQueueItemResponse,
+    QueueSource,
+    QueueSummary,
+    ThunkFunction,
 };
